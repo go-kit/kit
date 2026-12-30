@@ -10,7 +10,7 @@ import (
 	"github.com/go-kit/log"
 )
 
-// Instancer yields instances stored in the Eureka registry for the given app.
+// Instancer yields instances with status UP in the Eureka registry for the given app.
 // Changes in that app are watched and will update the subscribers.
 type Instancer struct {
 	cache  *instance.Cache
@@ -82,9 +82,12 @@ func (s *Instancer) getInstances() ([]string, error) {
 }
 
 func convertFargoAppToInstances(app *fargo.Application) []string {
-	instances := make([]string, len(app.Instances))
-	for i, inst := range app.Instances {
-		instances[i] = fmt.Sprintf("%s:%d", inst.IPAddr, inst.Port)
+	instances := make([]string, 0, len(app.Instances))
+	for _, inst := range app.Instances {
+		if inst.Status != fargo.UP {
+			continue
+		}
+		instances = append(instances, fmt.Sprintf("%s:%d", inst.IPAddr, inst.Port))
 	}
 	return instances
 }
